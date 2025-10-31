@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_match.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_model.dart';
@@ -337,8 +335,6 @@ class TournamentBracket extends StatelessWidget {
     final double finalY = pivot + offsetToFinal;
     final double thirdY = pivot + offsetToThird;
     final double halfWidth = lineWidth / 2;
-    final double maxCornerRadius = math.max(0, halfWidth - lineThickness);
-    final double cornerRadius = math.min(lineBorderRadius, maxCornerRadius);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -386,7 +382,6 @@ class TournamentBracket extends StatelessWidget {
                 baseColor: baseColor,
                 finalColor: finalColor,
                 thirdColor: thirdColor,
-                cornerRadius: cornerRadius,
               ),
             ),
           ),
@@ -522,7 +517,6 @@ class _SplitConnectorPainter extends CustomPainter {
     required this.baseColor,
     required this.finalColor,
     required this.thirdColor,
-    required this.cornerRadius,
   });
 
   final double pivotY;
@@ -532,17 +526,14 @@ class _SplitConnectorPainter extends CustomPainter {
   final Color baseColor;
   final Color finalColor;
   final Color thirdColor;
-  final double cornerRadius;
 
   @override
   void paint(Canvas canvas, Size size) {
     final double clampedPivot = pivotY.clamp(0.0, size.height);
     final double clampedFinal = finalY.clamp(0.0, size.height);
     final double clampedThird = thirdY.clamp(0.0, size.height);
-    final double maxCorner = math.min(cornerRadius, size.width);
-    final double branchX = (size.width - maxCorner)
-        .clamp(strokeWidth / 2, size.width - strokeWidth / 2);
-    final double effectiveCorner = math.min(maxCorner, size.width - branchX);
+    final double stubEndX = size.width;
+    final double verticalX = stubEndX - (strokeWidth / 2);
 
     final Paint basePaint = Paint()
       ..color = baseColor
@@ -551,33 +542,28 @@ class _SplitConnectorPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // Shared horizontal stub from the merge point to the branch inset.
-    final double branchAnchor = branchX;
-
     canvas.drawLine(
       Offset(0, clampedPivot),
-      Offset(branchAnchor, clampedPivot),
+      Offset(stubEndX, clampedPivot),
       basePaint,
     );
 
     _drawBranch(
       canvas: canvas,
-      stubEndX: size.width,
-      branchX: branchAnchor,
+      stubEndX: stubEndX,
+      verticalX: verticalX,
       pivotY: clampedPivot,
       targetY: clampedFinal,
       color: finalColor,
-      maxCornerRadius: effectiveCorner,
     );
 
     _drawBranch(
       canvas: canvas,
-      stubEndX: size.width,
-      branchX: branchAnchor,
+      stubEndX: stubEndX,
+      verticalX: verticalX,
       pivotY: clampedPivot,
       targetY: clampedThird,
       color: thirdColor,
-      maxCornerRadius: effectiveCorner,
     );
   }
 
@@ -589,21 +575,18 @@ class _SplitConnectorPainter extends CustomPainter {
         strokeWidth != oldDelegate.strokeWidth ||
         baseColor != oldDelegate.baseColor ||
         finalColor != oldDelegate.finalColor ||
-        thirdColor != oldDelegate.thirdColor ||
-        cornerRadius != oldDelegate.cornerRadius;
+        thirdColor != oldDelegate.thirdColor;
   }
 
   void _drawBranch({
     required Canvas canvas,
     required double stubEndX,
-    required double branchX,
+    required double verticalX,
     required double pivotY,
     required double targetY,
     required Color color,
-    required double maxCornerRadius,
   }) {
     final double clampedTarget = targetY;
-    final double verticalDistance = (clampedTarget - pivotY).abs();
 
     final Paint paint = Paint()
       ..color = color
@@ -612,32 +595,18 @@ class _SplitConnectorPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    if (verticalDistance < 0.5 || maxCornerRadius <= strokeWidth / 2) {
-      // Targets aligned with pivot; draw straight horizontal segment.
-      canvas.drawLine(
-        Offset(branchX, pivotY),
-        Offset(stubEndX, pivotY),
-        paint,
-      );
-      return;
-    }
+    canvas.drawLine(
+      Offset(stubEndX, pivotY),
+      Offset(stubEndX, clampedTarget),
+      paint,
+    );
 
-    double radius = math.min(maxCornerRadius, verticalDistance);
-    radius = math.max(radius, strokeWidth / 2);
-
-    final double direction = clampedTarget >= pivotY ? 1.0 : -1.0;
-    final Path path = Path()
-      ..moveTo(branchX, pivotY)
-      ..lineTo(branchX, clampedTarget - direction * radius)
-      ..quadraticBezierTo(
-        branchX,
-        clampedTarget,
-        branchX + radius,
-        clampedTarget,
-      )
-      ..lineTo(stubEndX, clampedTarget);
-
-    canvas.drawPath(path, paint);
+    // Slight overlap to soften join between stub and branch.
+    canvas.drawLine(
+      Offset(verticalX, clampedTarget),
+      Offset(stubEndX, clampedTarget),
+      paint,
+    );
   }
 }
 
