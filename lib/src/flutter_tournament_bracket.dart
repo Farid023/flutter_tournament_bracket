@@ -324,6 +324,7 @@ class TournamentBracket extends StatelessWidget {
           child: SizedBox(
             width: lineWidth,
             child: Stack(
+              alignment: Alignment.center,
               children: [
                 // Layer 1: Connector to third-place (behind, different color)
                 // Single L-shape spanning both semifinals to third-place match
