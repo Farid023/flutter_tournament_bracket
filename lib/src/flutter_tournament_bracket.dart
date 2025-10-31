@@ -403,34 +403,33 @@ class TournamentBracket extends StatelessWidget {
   }) {
     final matches = extractThirdPlaceMatches(finalRound);
     final double matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
+    final double connectorGap = lineWidth / 2;
+    final Color thirdColor = thirdPlaceLineColor ?? lineColor;
 
     return SizedBox(
-      width: cardWidth + (lineWidth / 2),
-      child: Row(
+      width: cardWidth + connectorGap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SizedBox(width: lineWidth / 2),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                  height: cardHeight,
-                  child: card != null
-                      ? card!(matches.finalMatch)
-                      : BracketMatchCard(item: matches.finalMatch),
-                ),
+          _FinalMatchRow(
+            match: matches.finalMatch,
+            cardBuilder: card,
+            cardHeight: cardHeight,
+            connectorWidth: connectorGap,
+            connectorColor: lineColor,
+            lineThickness: lineThickness,
+          ),
 
-                // Spacing between matches
-                SizedBox(height: matchSpacing),
+          // Spacing between matches
+          SizedBox(height: matchSpacing),
 
-                SizedBox(
-                  height: cardHeight,
-                  child: card != null
-                      ? card!(matches.thirdPlaceMatch)
-                      : BracketMatchCard(item: matches.thirdPlaceMatch),
-                ),
-              ],
-            ),
+          _FinalMatchRow(
+            match: matches.thirdPlaceMatch,
+            cardBuilder: card,
+            cardHeight: cardHeight,
+            connectorWidth: connectorGap,
+            connectorColor: thirdColor,
+            lineThickness: lineThickness,
           ),
         ],
       ),
@@ -639,5 +638,77 @@ class _SplitConnectorPainter extends CustomPainter {
       ..lineTo(stubEndX, clampedTarget);
 
     canvas.drawPath(path, paint);
+  }
+}
+
+class _FinalMatchRow extends StatelessWidget {
+  const _FinalMatchRow({
+    required this.match,
+    required this.cardBuilder,
+    required this.cardHeight,
+    required this.connectorWidth,
+    required this.connectorColor,
+    required this.lineThickness,
+  });
+
+  final TournamentMatch match;
+  final Widget Function(TournamentMatch match)? cardBuilder;
+  final double cardHeight;
+  final double connectorWidth;
+  final Color connectorColor;
+  final double lineThickness;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: cardHeight,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _ConnectorGap(
+            width: connectorWidth,
+            color: connectorColor,
+            thickness: lineThickness,
+          ),
+          Expanded(
+            child: SizedBox(
+              height: cardHeight,
+              child: cardBuilder != null
+                  ? cardBuilder!(match)
+                  : BracketMatchCard(item: match),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConnectorGap extends StatelessWidget {
+  const _ConnectorGap({
+    required this.width,
+    required this.color,
+    required this.thickness,
+  });
+
+  final double width;
+  final Color color;
+  final double thickness;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: Center(
+        child: Container(
+          width: width,
+          height: thickness,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(thickness / 2),
+          ),
+        ),
+      ),
+    );
   }
 }
