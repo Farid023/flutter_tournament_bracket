@@ -29,8 +29,7 @@ class TournamentBracket extends StatelessWidget {
     this.lineThickness = 5.0,
     this.hasThirdPlaceMatch = false,
     this.thirdPlaceLineColor,
-    this.showThirdPlaceLabel = true,
-  })  : assert(lineThickness <= cardHeight / 2,
+  }) : assert(lineThickness <= cardHeight / 2,
             "The line thickness must not exceed half the card height. Ensure that 'lineThickness' ($lineThickness) is <= 'cardHeight / 2' (${cardHeight / 2})");
 
   /// The vertical margin between items in the bracket.
@@ -97,9 +96,6 @@ class TournamentBracket extends StatelessWidget {
   /// Recommended to use a different color to visually distinguish
   /// third-place paths from final paths.
   final Color? thirdPlaceLineColor;
-
-  /// Whether to show the "THIRD PLACE" label above the third-place match.
-  final bool showThirdPlaceLabel;
 
   /// A list representing the matches in the tournament.
   /// Each element in the list should have a `matches` property indicating the number of matches in that round.
@@ -183,7 +179,6 @@ class TournamentBracket extends StatelessWidget {
                   cardHeight: cardHeight);
               return _buildThirdPlaceFinalRound(
                 finalRound: item,
-                separatorHeight: separatorH,
               );
             }
 
@@ -206,7 +201,6 @@ class TournamentBracket extends StatelessWidget {
             // Check if next round is third-place final round
             if (index + 1 < list.length && _isThirdPlaceRound(index + 1)) {
               return _buildThirdPlaceConnectors(
-                semiRound: item,
                 separatorHeight: separatorH,
               );
             }
@@ -296,26 +290,14 @@ class TournamentBracket extends StatelessWidget {
   ///
   /// Creates 4 connectors: 2 from semifinals to final, 2 from semifinals to third-place.
   Widget _buildThirdPlaceConnectors({
-    required Tournament semiRound,
     required double separatorHeight,
   }) {
     final thirdColor = thirdPlaceLineColor ?? lineColor;
+    final double matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
 
-    // Calculate spacing between final and third-place matches
-    final matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
-
-    // Label heights (font size + padding)
-    const finalLabelHeight = 18.0 + 8.0; // fontSize + bottom padding
-    const thirdPlaceLabelHeight =
-        16.0 + 8.0; // fontSize + bottom padding (only if shown)
-
-    // Calculate connector heights accounting for labels
-    final connectorToFinalHeight =
-        separatorHeight + cardHeight + finalLabelHeight;
-    final connectorToThirdHeight = connectorToFinalHeight +
-        cardHeight +
-        matchSpacing +
-        (showThirdPlaceLabel ? thirdPlaceLabelHeight : 0);
+    final double offsetToThird = (cardHeight + matchSpacing) / 2;
+    final double offsetToFinal = -offsetToThird;
+    final double mergeHeight = separatorHeight + cardHeight;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -324,8 +306,9 @@ class TournamentBracket extends StatelessWidget {
           child: SizedBox(
             width: lineWidth,
             child: _buildSplitConnector(
-              heightToFinal: connectorToFinalHeight,
-              heightToThird: connectorToThirdHeight,
+              mergeHeight: mergeHeight,
+              offsetToFinal: offsetToFinal,
+              offsetToThird: offsetToThird,
               finalColor: lineColor,
               thirdColor: thirdColor,
             ),
@@ -337,80 +320,83 @@ class TournamentBracket extends StatelessWidget {
 
   /// Builds a split connector that merges two semifinals then splits to two destinations.
   Widget _buildSplitConnector({
-    required double heightToFinal,
-    required double heightToThird,
+    required double mergeHeight,
+    required double offsetToFinal,
+    required double offsetToThird,
     required Color finalColor,
     required Color thirdColor,
   }) {
-    // Use the full third-place height for both sides so they align properly
+    final double pivot = mergeHeight / 2;
+    final double finalY = pivot + offsetToFinal;
+    final double thirdY = pivot + offsetToThird;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Left side: L-bracket with borders only spanning the semifinals
+        // Left: Standard L-bracket merging semifinals
         Expanded(
-          child: SizedBox(
-            height: heightToThird,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // L-bracket borders (centered, spanning only semifinals)
-                Container(
-                  height: cardHeight + itemsMarginVertical,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.horizontal(
-                      right: Radius.circular(lineBorderRadius),
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: lineColor,
-                        width: lineThickness,
-                        strokeAlign: BorderSide.strokeAlignCenter,
-                      ),
-                      right: BorderSide(
-                        color: lineColor,
-                        width: lineThickness,
-                        strokeAlign: BorderSide.strokeAlignCenter,
-                      ),
-                      bottom: BorderSide(
-                        color: lineColor,
-                        width: lineThickness,
-                        strokeAlign: BorderSide.strokeAlignCenter,
-                      ),
-                    ),
-                  ),
+          child: Container(
+            height: mergeHeight,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.horizontal(
+                right: Radius.circular(lineBorderRadius),
+              ),
+              border: Border(
+                top: BorderSide(
+                  color: lineColor,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
                 ),
-              ],
+                right: BorderSide(
+                  color: lineColor,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
+                ),
+                bottom: BorderSide(
+                  color: lineColor,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
+                ),
+              ),
             ),
           ),
         ),
-        // Right side: Two horizontal lines to different destinations
+        // Right: Two Dividers at calculated offsets from center
         Expanded(
           child: SizedBox(
-            height: heightToThird,
+            height: mergeHeight,
             child: Stack(
-              alignment: Alignment.center,
+              clipBehavior: Clip.none,
               children: [
-                // Line to final (offset from center)
+                if (finalY != pivot)
+                  Positioned(
+                    left: 0,
+                    top: finalY < pivot ? finalY : pivot,
+                    width: lineThickness,
+                    height: (finalY - pivot).abs(),
+                    child: Container(color: finalColor),
+                  ),
                 Positioned(
-                  top: (heightToThird - heightToFinal) / 2,
                   left: 0,
                   right: 0,
-                  child: Divider(
-                    thickness: lineThickness,
-                    height: lineThickness,
-                    color: finalColor,
-                  ),
+                  top: finalY - (lineThickness / 2),
+                  height: lineThickness,
+                  child: Container(color: finalColor),
                 ),
-                // Line to third-place (at center)
+                if (thirdY != pivot)
+                  Positioned(
+                    left: 0,
+                    top: thirdY < pivot ? thirdY : pivot,
+                    width: lineThickness,
+                    height: (thirdY - pivot).abs(),
+                    child: Container(color: thirdColor),
+                  ),
                 Positioned(
-                  top: heightToThird / 2,
                   left: 0,
                   right: 0,
-                  child: Divider(
-                    thickness: lineThickness,
-                    height: lineThickness,
-                    color: thirdColor,
-                  ),
+                  top: thirdY - (lineThickness / 2),
+                  height: lineThickness,
+                  child: Container(color: thirdColor),
                 ),
               ],
             ),
@@ -425,67 +411,30 @@ class TournamentBracket extends StatelessWidget {
   /// Displays both the final match and third-place match stacked vertically.
   Widget _buildThirdPlaceFinalRound({
     required Tournament finalRound,
-    required double separatorHeight,
   }) {
     final matches = extractThirdPlaceMatches(finalRound);
-    final thirdColor = thirdPlaceLineColor ?? lineColor;
-
-    // Calculate spacing between final and third-place matches
-    final matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
+    final double matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
 
     return SizedBox(
       width: cardWidth,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Final match section
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8.0),
-                child: Text(
-                  'FINAL',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: lineColor,
-                  ),
-                ),
-              ),
-              SizedBox(
-                height: cardHeight,
-                child: card != null
-                    ? card!(matches.finalMatch)
-                    : BracketMatchCard(item: matches.finalMatch),
-              ),
-            ],
+          SizedBox(
+            height: cardHeight,
+            child: card != null
+                ? card!(matches.finalMatch)
+                : BracketMatchCard(item: matches.finalMatch),
           ),
 
           // Spacing between matches
           SizedBox(height: matchSpacing),
 
-          // Third-place match section
-          Column(
-            children: [
-              if (showThirdPlaceLabel)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0),
-                  child: Text(
-                    'THIRD PLACE',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: thirdColor,
-                    ),
-                  ),
-                ),
-              SizedBox(
-                height: cardHeight,
-                child: card != null
-                    ? card!(matches.thirdPlaceMatch)
-                    : BracketMatchCard(item: matches.thirdPlaceMatch),
-              ),
-            ],
+          SizedBox(
+            height: cardHeight,
+            child: card != null
+                ? card!(matches.thirdPlaceMatch)
+                : BracketMatchCard(item: matches.thirdPlaceMatch),
           ),
         ],
       ),

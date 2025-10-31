@@ -91,7 +91,6 @@ class MyApp extends StatelessWidget {
             lineColor: Colors.green,
             hasThirdPlaceMatch: true,
             thirdPlaceLineColor: Colors.orange,
-            showThirdPlaceLabel: true,
           ),
         ),
       ),
