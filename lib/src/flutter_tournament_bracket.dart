@@ -323,21 +323,88 @@ class TournamentBracket extends StatelessWidget {
         Flexible(
           child: SizedBox(
             width: lineWidth,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Layer 1: Connector to third-place (behind, different color)
-                // Single L-shape spanning both semifinals to third-place match
-                _buildLShapeConnector(
-                  height: connectorToThirdHeight,
-                  color: thirdColor,
-                ),
+            child: _buildSplitConnector(
+              heightToFinal: connectorToFinalHeight,
+              heightToThird: connectorToThirdHeight,
+              finalColor: lineColor,
+              thirdColor: thirdColor,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
-                // Layer 2: Connector to final (on top, normal color)
-                // Single L-shape spanning both semifinals to final match
-                _buildLShapeConnector(
-                  height: connectorToFinalHeight,
+  /// Builds a split connector that merges two semifinals then splits to two destinations.
+  Widget _buildSplitConnector({
+    required double heightToFinal,
+    required double heightToThird,
+    required Color finalColor,
+    required Color thirdColor,
+  }) {
+    // The L-bracket spans heightToThird vertically
+    // Position the output lines at their target match centers
+    final finalLineTop = (heightToThird - heightToFinal) / 2;
+    final thirdLineTop = heightToThird / 2;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // Left side: Standard L-bracket merging both semifinals
+        Expanded(
+          child: Container(
+            height: heightToThird,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.horizontal(
+                right: Radius.circular(lineBorderRadius),
+              ),
+              border: Border(
+                top: BorderSide(
                   color: lineColor,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
+                ),
+                right: BorderSide(
+                  color: lineColor,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
+                ),
+                bottom: BorderSide(
+                  color: lineColor,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Right side: Two horizontal lines to different destinations
+        Expanded(
+          child: SizedBox(
+            height: heightToThird,
+            child: Stack(
+              children: [
+                // Line to final (positioned at final match center)
+                Positioned(
+                  top: finalLineTop,
+                  left: 0,
+                  right: 0,
+                  child: Divider(
+                    thickness: lineThickness,
+                    height: lineThickness,
+                    color: finalColor,
+                  ),
+                ),
+                // Line to third-place (positioned at third match center)
+                Positioned(
+                  top: thirdLineTop,
+                  left: 0,
+                  right: 0,
+                  child: Divider(
+                    thickness: lineThickness,
+                    height: lineThickness,
+                    color: thirdColor,
+                  ),
                 ),
               ],
             ),
