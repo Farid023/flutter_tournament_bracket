@@ -5,7 +5,7 @@ void main() {
   runApp(const MyApp());
 }
 
-// Define tournaments data
+// Define tournaments data with third-place match
 final List<Tournament> _tournaments = [
   Tournament(matches: [
     TournamentMatch(
@@ -35,25 +35,33 @@ final List<Tournament> _tournaments = [
   ]),
   Tournament(matches: [
     TournamentMatch(
-        id: "1",
-        teamA: "AC Milan",
-        teamB: "Atletico Madrid",
-        scoreTeamA: "4",
-        scoreTeamB: "0"),
-    TournamentMatch(
-        id: "2",
-        teamA: "Borussia Dortmund",
-        teamB: "Tottenham Hotspur",
+        id: "semi1",
+        teamA: "Real Madrid",
+        teamB: "Liverpool",
         scoreTeamA: "2",
         scoreTeamB: "1"),
+    TournamentMatch(
+        id: "semi2",
+        teamA: "PSG",
+        teamB: "Manchester City",
+        scoreTeamA: "1",
+        scoreTeamB: "3"),
   ]),
   Tournament(matches: [
+    // First match = Final
     TournamentMatch(
-        id: "1",
-        teamA: "Ajax",
-        teamB: "Sevilla",
-        scoreTeamA: "4",
-        scoreTeamB: "3"),
+        id: "final",
+        teamA: "Real Madrid",
+        teamB: "Manchester City",
+        scoreTeamA: "2",
+        scoreTeamB: "1"),
+    // Second match = Third Place
+    TournamentMatch(
+        id: "third",
+        teamA: "Liverpool",
+        teamB: "PSG",
+        scoreTeamA: "3",
+        scoreTeamB: "2"),
   ])
 ];
 
@@ -81,6 +89,9 @@ class MyApp extends StatelessWidget {
             lineThickness: 5,
             lineBorderRadius: 12,
             lineColor: Colors.green,
+            hasThirdPlaceMatch: true,
+            thirdPlaceLineColor: Colors.orange,
+            showThirdPlaceLabel: true,
           ),
         ),
       ),

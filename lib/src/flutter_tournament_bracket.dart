@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_match.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_model.dart';
 import 'package:flutter_tournament_bracket/src/utils/calculate_separator_height.dart';
+import 'package:flutter_tournament_bracket/src/utils/third_place_utils.dart';
 
 import 'widgets/bracket_match_card.dart';
 
@@ -26,8 +27,11 @@ class TournamentBracket extends StatelessWidget {
     this.lineBorderRadius = 10.0,
     this.lineWidth = 60.0,
     this.lineThickness = 5.0,
-  }) : assert(lineThickness <= cardHeight / 2,
-            "The line thickness must not exceed half the card height. Ensure that 'lineThickness' ($lineThickness) is <= 'cardHeight / 2' (${cardHeight / 2}).");
+    this.hasThirdPlaceMatch = false,
+    this.thirdPlaceLineColor,
+    this.showThirdPlaceLabel = true,
+  })  : assert(lineThickness <= cardHeight / 2,
+            "The line thickness must not exceed half the card height. Ensure that 'lineThickness' ($lineThickness) is <= 'cardHeight / 2' (${cardHeight / 2})");
 
   /// The vertical margin between items in the bracket.
   final double itemsMarginVertical;
@@ -75,6 +79,28 @@ class TournamentBracket extends StatelessWidget {
   /// the [cardHeight] to maintain proper alignment and visual balance.
   final double lineThickness;
 
+  /// Whether the tournament includes a third-place match.
+  ///
+  /// When true, the final Tournament in [list] must contain exactly 2 matches:
+  /// - First match (index 0) = Final match
+  /// - Second match (index 1) = Third-place match
+  ///
+  /// The third-place match is typically contested by the losers of the semifinals.
+  ///
+  /// Note: This requirement is validated at runtime when the widget is built.
+  /// If the data structure is invalid, an [ArgumentError] will be thrown.
+  final bool hasThirdPlaceMatch;
+
+  /// The color of connector lines leading to the third-place match.
+  ///
+  /// If null, uses the same color as [lineColor].
+  /// Recommended to use a different color to visually distinguish
+  /// third-place paths from final paths.
+  final Color? thirdPlaceLineColor;
+
+  /// Whether to show the "THIRD PLACE" label above the third-place match.
+  final bool showThirdPlaceLabel;
+
   /// A list representing the matches in the tournament.
   /// Each element in the list should have a `matches` property indicating the number of matches in that round.
   /// The number of matches should follow a structure where each round contains a number of matches that is a power of 2 (e.g., 16, 8, 4, 2, 1),
@@ -101,18 +127,46 @@ class TournamentBracket extends StatelessWidget {
   ///
   final List<Tournament> list;
 
+  /// Checks if the round at the given index is the third-place final round.
+  bool _isThirdPlaceRound(int roundIndex) {
+    return hasThirdPlaceMatch && roundIndex == list.length - 1;
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Validate third-place match requirements
+    if (hasThirdPlaceMatch) {
+      if (list.isEmpty) {
+        throw ArgumentError(
+            'Tournament list cannot be empty when hasThirdPlaceMatch is true.');
+      }
+      if (list.last.matches.length != 2) {
+        throw ArgumentError(
+            'When hasThirdPlaceMatch is true, the final Tournament must have exactly 2 matches. '
+            'The first match should be the final, and the second match should be the third-place match. '
+            'Found ${list.last.matches.length} matches in the final round.');
+      }
+    }
+
     double separatorH = itemsMarginVertical;
+
+    // Calculate total height, accounting for third-place match if enabled
+    double totalHeight = (list.first.matches.length * cardHeight) +
+        ((list.first.matches.length - 1) * separatorH) +
+        100;
+
+    if (hasThirdPlaceMatch) {
+      // Add extra height for third-place match, spacing, and labels
+      totalHeight += cardHeight + (cardHeight * 0.8) + itemsMarginVertical + 60;
+    }
+
     return InteractiveViewer(
       minScale: 0.1,
       maxScale: 3.0,
       boundaryMargin: const EdgeInsets.all(200.0),
       constrained: false,
       child: SizedBox(
-        height: ((list.first.matches.length * cardHeight) +
-            ((list.first.matches.length - 1) * separatorH) +
-            100),
+        height: totalHeight,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           physics: const NeverScrollableScrollPhysics(),
@@ -120,6 +174,19 @@ class TournamentBracket extends StatelessWidget {
           itemCount: list.length,
           itemBuilder: (_, index) {
             final Tournament item = list[index];
+
+            // Check if this is the third-place final round
+            if (_isThirdPlaceRound(index)) {
+              separatorH = calculateSeparatorHeight(
+                  groupsSize: index - 1,
+                  itemsMarginVertical: itemsMarginVertical,
+                  cardHeight: cardHeight);
+              return _buildThirdPlaceFinalRound(
+                finalRound: item,
+                separatorHeight: separatorH,
+              );
+            }
+
             separatorH = calculateSeparatorHeight(
                 groupsSize: index,
                 itemsMarginVertical: itemsMarginVertical,
@@ -135,6 +202,16 @@ class TournamentBracket extends StatelessWidget {
           },
           separatorBuilder: (_, index) {
             final Tournament item = list[index];
+
+            // Check if next round is third-place final round
+            if (index + 1 < list.length && _isThirdPlaceRound(index + 1)) {
+              return _buildThirdPlaceConnectors(
+                semiRound: item,
+                separatorHeight: separatorH,
+              );
+            }
+
+            // Normal connectors
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -145,43 +222,10 @@ class TournamentBracket extends StatelessWidget {
                       itemCount: item.matches.length ~/ 2,
                       physics: const NeverScrollableScrollPhysics(),
                       shrinkWrap: true,
-                      itemBuilder: (_, index) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Container(
-                                height: (separatorH + cardHeight),
-                                // width: 40.0,
-                                decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.horizontal(
-                                        right:
-                                            Radius.circular(lineBorderRadius)),
-                                    border: Border(
-                                        top: BorderSide(
-                                            color: lineColor,
-                                            width: lineThickness,
-                                            strokeAlign:
-                                                BorderSide.strokeAlignCenter),
-                                        right: BorderSide(
-                                            color: lineColor,
-                                            width: lineThickness,
-                                            strokeAlign:
-                                                BorderSide.strokeAlignCenter),
-                                        bottom: BorderSide(
-                                            color: lineColor,
-                                            width: lineThickness,
-                                            strokeAlign:
-                                                BorderSide.strokeAlignCenter))),
-                              ),
-                            ),
-                            Expanded(
-                                child: Divider(
-                              thickness: lineThickness,
-                              height: lineThickness,
-                              color: lineColor,
-                            )),
-                          ],
+                      itemBuilder: (_, connectorIndex) {
+                        return _buildLShapeConnector(
+                          height: separatorH + cardHeight,
+                          color: lineColor,
                         );
                       },
                       separatorBuilder: (_, index) {
@@ -196,6 +240,180 @@ class TournamentBracket extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+
+  /// Builds a single L-shaped connector.
+  ///
+  /// Reusable component for creating bracket connectors.
+  Widget _buildLShapeConnector({
+    required double height,
+    required Color color,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.horizontal(
+                right: Radius.circular(lineBorderRadius),
+              ),
+              border: Border(
+                top: BorderSide(
+                  color: color,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
+                ),
+                right: BorderSide(
+                  color: color,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
+                ),
+                bottom: BorderSide(
+                  color: color,
+                  width: lineThickness,
+                  strokeAlign: BorderSide.strokeAlignCenter,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Divider(
+            thickness: lineThickness,
+            height: lineThickness,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Builds connectors for third-place matches.
+  ///
+  /// Creates 4 connectors: 2 from semifinals to final, 2 from semifinals to third-place.
+  Widget _buildThirdPlaceConnectors({
+    required Tournament semiRound,
+    required double separatorHeight,
+  }) {
+    final thirdColor = thirdPlaceLineColor ?? lineColor;
+
+    // Calculate spacing between final and third-place matches
+    final matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
+
+    // Label heights (font size + padding)
+    const finalLabelHeight = 18.0 + 8.0; // fontSize + bottom padding
+    const thirdPlaceLabelHeight =
+        16.0 + 8.0; // fontSize + bottom padding (only if shown)
+
+    // Calculate connector heights accounting for labels
+    final connectorToFinalHeight =
+        separatorHeight + cardHeight + finalLabelHeight;
+    final connectorToThirdHeight = connectorToFinalHeight +
+        cardHeight +
+        matchSpacing +
+        (showThirdPlaceLabel ? thirdPlaceLabelHeight : 0);
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: SizedBox(
+            width: lineWidth,
+            child: Stack(
+              children: [
+                // Layer 1: Connector to third-place (behind, different color)
+                // Single L-shape spanning both semifinals to third-place match
+                _buildLShapeConnector(
+                  height: connectorToThirdHeight,
+                  color: thirdColor,
+                ),
+
+                // Layer 2: Connector to final (on top, normal color)
+                // Single L-shape spanning both semifinals to final match
+                _buildLShapeConnector(
+                  height: connectorToFinalHeight,
+                  color: lineColor,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Builds the final round widget when third-place match is enabled.
+  ///
+  /// Displays both the final match and third-place match stacked vertically.
+  Widget _buildThirdPlaceFinalRound({
+    required Tournament finalRound,
+    required double separatorHeight,
+  }) {
+    final matches = extractThirdPlaceMatches(finalRound);
+    final thirdColor = thirdPlaceLineColor ?? lineColor;
+
+    // Calculate spacing between final and third-place matches
+    final matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
+
+    return SizedBox(
+      width: cardWidth,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Final match section
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8.0),
+                child: Text(
+                  'FINAL',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: lineColor,
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: cardHeight,
+                child: card != null
+                    ? card!(matches.finalMatch)
+                    : BracketMatchCard(item: matches.finalMatch),
+              ),
+            ],
+          ),
+
+          // Spacing between matches
+          SizedBox(height: matchSpacing),
+
+          // Third-place match section
+          Column(
+            children: [
+              if (showThirdPlaceLabel)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8.0),
+                  child: Text(
+                    'THIRD PLACE',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: thirdColor,
+                    ),
+                  ),
+                ),
+              SizedBox(
+                height: cardHeight,
+                child: card != null
+                    ? card!(matches.thirdPlaceMatch)
+                    : BracketMatchCard(item: matches.thirdPlaceMatch),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
