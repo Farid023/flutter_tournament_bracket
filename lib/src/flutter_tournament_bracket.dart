@@ -342,10 +342,16 @@ class TournamentBracket extends StatelessWidget {
     required Color finalColor,
     required Color thirdColor,
   }) {
-    // The L-bracket spans heightToThird vertically
-    // Position the output lines at their target match centers
-    final finalLineTop = (heightToThird - heightToFinal) / 2;
-    final thirdLineTop = heightToThird / 2;
+    // L-bracket spans only the two semifinals (standard connector height)
+    final lBracketHeight = cardHeight + itemsMarginVertical;
+
+    // Calculate vertical offsets from the merge point (center of L-bracket)
+    // to the final and third-place match centers
+    final offsetToFinal = heightToFinal - lBracketHeight / 2;
+    final offsetToThird = heightToThird - lBracketHeight / 2;
+
+    // Total height needed for the output Stack
+    final totalHeight = offsetToThird + lBracketHeight / 2;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -353,7 +359,7 @@ class TournamentBracket extends StatelessWidget {
         // Left side: Standard L-bracket merging both semifinals
         Expanded(
           child: Container(
-            height: heightToThird,
+            height: lBracketHeight,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.horizontal(
                 right: Radius.circular(lineBorderRadius),
@@ -381,12 +387,12 @@ class TournamentBracket extends StatelessWidget {
         // Right side: Two horizontal lines to different destinations
         Expanded(
           child: SizedBox(
-            height: heightToThird,
+            height: totalHeight,
             child: Stack(
               children: [
                 // Line to final (positioned at final match center)
                 Positioned(
-                  top: finalLineTop,
+                  top: offsetToFinal,
                   left: 0,
                   right: 0,
                   child: Divider(
@@ -397,7 +403,7 @@ class TournamentBracket extends StatelessWidget {
                 ),
                 // Line to third-place (positioned at third match center)
                 Positioned(
-                  top: thirdLineTop,
+                  top: offsetToThird,
                   left: 0,
                   right: 0,
                   child: Divider(
