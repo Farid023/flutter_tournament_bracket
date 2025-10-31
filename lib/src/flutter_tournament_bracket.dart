@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_match.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_model.dart';
@@ -536,14 +534,13 @@ class _SplitConnectorPainter extends CustomPainter {
     final double clampedFinal = finalY.clamp(0.0, size.height);
     final double clampedThird = thirdY.clamp(0.0, size.height);
     final double stubEndX = size.width;
-    final double verticalX = stubEndX - (strokeWidth / 2);
 
     final Paint basePaint = Paint()
       ..color = baseColor
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeCap = StrokeCap.square
+      ..strokeJoin = StrokeJoin.miter;
 
     canvas.drawLine(
       Offset(0, clampedPivot),
@@ -554,7 +551,6 @@ class _SplitConnectorPainter extends CustomPainter {
     _drawBranch(
       canvas: canvas,
       stubEndX: stubEndX,
-      verticalX: verticalX,
       pivotY: clampedPivot,
       targetY: clampedFinal,
       color: finalColor,
@@ -563,7 +559,6 @@ class _SplitConnectorPainter extends CustomPainter {
     _drawBranch(
       canvas: canvas,
       stubEndX: stubEndX,
-      verticalX: verticalX,
       pivotY: clampedPivot,
       targetY: clampedThird,
       color: thirdColor,
@@ -584,7 +579,6 @@ class _SplitConnectorPainter extends CustomPainter {
   void _drawBranch({
     required Canvas canvas,
     required double stubEndX,
-    required double verticalX,
     required double pivotY,
     required double targetY,
     required Color color,
@@ -595,18 +589,11 @@ class _SplitConnectorPainter extends CustomPainter {
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeCap = StrokeCap.square
+      ..strokeJoin = StrokeJoin.miter;
 
     canvas.drawLine(
       Offset(stubEndX, pivotY),
-      Offset(stubEndX, clampedTarget),
-      paint,
-    );
-
-    // Slight overlap to soften join between stub and branch.
-    canvas.drawLine(
-      Offset(verticalX, clampedTarget),
       Offset(stubEndX, clampedTarget),
       paint,
     );
