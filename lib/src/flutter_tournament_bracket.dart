@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_match.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_model.dart';
@@ -97,6 +99,9 @@ class TournamentBracket extends StatelessWidget {
   /// third-place paths from final paths.
   final Color? thirdPlaceLineColor;
 
+  /// Retained for backward compatibility. Labels are no longer rendered.
+  ///
+  /// If you need headings, add them inside your match card widgets.
   /// A list representing the matches in the tournament.
   /// Each element in the list should have a `matches` property indicating the number of matches in that round.
   /// The number of matches should follow a structure where each round contains a number of matches that is a power of 2 (e.g., 16, 8, 4, 2, 1),
@@ -311,6 +316,7 @@ class TournamentBracket extends StatelessWidget {
               offsetToThird: offsetToThird,
               finalColor: lineColor,
               thirdColor: thirdColor,
+              baseColor: lineColor,
             ),
           ),
         ),
@@ -325,10 +331,15 @@ class TournamentBracket extends StatelessWidget {
     required double offsetToThird,
     required Color finalColor,
     required Color thirdColor,
+    required Color baseColor,
   }) {
     final double pivot = mergeHeight / 2;
     final double finalY = pivot + offsetToFinal;
     final double thirdY = pivot + offsetToThird;
+    final double branchInset = math.max(
+      lineThickness,
+      math.min(lineWidth * 0.35, lineWidth - lineThickness),
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -361,44 +372,21 @@ class TournamentBracket extends StatelessWidget {
             ),
           ),
         ),
-        // Right: Two Dividers at calculated offsets from center
+        // Right: Custom painter that branches to final and third place
         Expanded(
           child: SizedBox(
             height: mergeHeight,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                if (finalY != pivot)
-                  Positioned(
-                    left: 0,
-                    top: finalY < pivot ? finalY : pivot,
-                    width: lineThickness,
-                    height: (finalY - pivot).abs(),
-                    child: Container(color: finalColor),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: finalY - (lineThickness / 2),
-                  height: lineThickness,
-                  child: Container(color: finalColor),
-                ),
-                if (thirdY != pivot)
-                  Positioned(
-                    left: 0,
-                    top: thirdY < pivot ? thirdY : pivot,
-                    width: lineThickness,
-                    height: (thirdY - pivot).abs(),
-                    child: Container(color: thirdColor),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: thirdY - (lineThickness / 2),
-                  height: lineThickness,
-                  child: Container(color: thirdColor),
-                ),
-              ],
+            child: CustomPaint(
+              painter: _SplitConnectorPainter(
+                pivotY: pivot,
+                finalY: finalY,
+                thirdY: thirdY,
+                strokeWidth: lineThickness,
+                baseColor: baseColor,
+                finalColor: finalColor,
+                thirdColor: thirdColor,
+                branchInset: branchInset,
+              ),
             ),
           ),
         ),
@@ -515,5 +503,84 @@ class _MatchesList extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _SplitConnectorPainter extends CustomPainter {
+  _SplitConnectorPainter({
+    required this.pivotY,
+    required this.finalY,
+    required this.thirdY,
+    required this.strokeWidth,
+    required this.baseColor,
+    required this.finalColor,
+    required this.thirdColor,
+    required this.branchInset,
+  });
+
+  final double pivotY;
+  final double finalY;
+  final double thirdY;
+  final double strokeWidth;
+  final Color baseColor;
+  final Color finalColor;
+  final Color thirdColor;
+  final double branchInset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double clampedPivot = pivotY.clamp(0.0, size.height);
+    final double clampedFinal = finalY.clamp(0.0, size.height);
+    final double clampedThird = thirdY.clamp(0.0, size.height);
+    final double branchX = branchInset.clamp(strokeWidth, size.width);
+
+    final Paint basePaint = Paint()
+      ..color = baseColor
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+
+    // Shared horizontal stub from the merge point to the branch inset.
+    canvas.drawLine(
+      Offset(0, clampedPivot),
+      Offset(branchX, clampedPivot),
+      basePaint,
+    );
+
+    final Paint finalPaint = Paint()
+      ..color = finalColor
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+
+    final Path finalPath = Path()
+      ..moveTo(branchX, clampedPivot)
+      ..lineTo(branchX, clampedFinal)
+      ..lineTo(size.width, clampedFinal);
+    canvas.drawPath(finalPath, finalPaint);
+
+    final Paint thirdPaint = Paint()
+      ..color = thirdColor
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+
+    final Path thirdPath = Path()
+      ..moveTo(branchX, clampedPivot)
+      ..lineTo(branchX, clampedThird)
+      ..lineTo(size.width, clampedThird);
+    canvas.drawPath(thirdPath, thirdPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SplitConnectorPainter oldDelegate) {
+    return pivotY != oldDelegate.pivotY ||
+        finalY != oldDelegate.finalY ||
+        thirdY != oldDelegate.thirdY ||
+        strokeWidth != oldDelegate.strokeWidth ||
+        baseColor != oldDelegate.baseColor ||
+        finalColor != oldDelegate.finalColor ||
+        thirdColor != oldDelegate.thirdColor ||
+        branchInset != oldDelegate.branchInset;
   }
 }
