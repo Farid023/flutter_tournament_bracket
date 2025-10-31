@@ -405,25 +405,32 @@ class TournamentBracket extends StatelessWidget {
     final double matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
 
     return SizedBox(
-      width: cardWidth,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      width: cardWidth + (lineWidth / 2),
+      child: Row(
         children: [
-          SizedBox(
-            height: cardHeight,
-            child: card != null
-                ? card!(matches.finalMatch)
-                : BracketMatchCard(item: matches.finalMatch),
-          ),
+          SizedBox(width: lineWidth / 2),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: cardHeight,
+                  child: card != null
+                      ? card!(matches.finalMatch)
+                      : BracketMatchCard(item: matches.finalMatch),
+                ),
 
-          // Spacing between matches
-          SizedBox(height: matchSpacing),
+                // Spacing between matches
+                SizedBox(height: matchSpacing),
 
-          SizedBox(
-            height: cardHeight,
-            child: card != null
-                ? card!(matches.thirdPlaceMatch)
-                : BracketMatchCard(item: matches.thirdPlaceMatch),
+                SizedBox(
+                  height: cardHeight,
+                  child: card != null
+                      ? card!(matches.thirdPlaceMatch)
+                      : BracketMatchCard(item: matches.thirdPlaceMatch),
+                ),
+              ],
+            ),
           ),
         ],
       ),
