@@ -398,7 +398,11 @@ class TournamentBracket extends StatelessWidget {
   }) {
     final matches = extractThirdPlaceMatches(finalRound);
     final double matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
-    final double connectorGap = lineWidth / 2;
+    final double halfWidth = lineWidth / 2;
+    final double maxCornerRadius = math.max(0, halfWidth - lineThickness);
+    final double cornerRadius = math.min(lineBorderRadius, maxCornerRadius);
+    final double connectorGap =
+        math.max(lineThickness, halfWidth - cornerRadius);
     final Color thirdColor = thirdPlaceLineColor ?? lineColor;
 
     return SizedBox(
