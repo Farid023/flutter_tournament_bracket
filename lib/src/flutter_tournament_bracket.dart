@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_match.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_model.dart';
@@ -336,10 +334,9 @@ class TournamentBracket extends StatelessWidget {
     final double pivot = mergeHeight / 2;
     final double finalY = pivot + offsetToFinal;
     final double thirdY = pivot + offsetToThird;
-    final double branchInset = math.max(
-      lineThickness,
-      math.min(lineWidth * 0.35, lineWidth - lineThickness),
-    );
+    final double branchInset = (lineWidth / 2)
+        .clamp(lineThickness, lineWidth - lineThickness)
+        .toDouble();
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
