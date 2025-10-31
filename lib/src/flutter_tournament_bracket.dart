@@ -342,57 +342,57 @@ class TournamentBracket extends StatelessWidget {
     required Color finalColor,
     required Color thirdColor,
   }) {
-    // L-bracket spans only the two semifinals (standard connector height)
-    final lBracketHeight = cardHeight + itemsMarginVertical;
-
-    // Calculate vertical offsets from the merge point (center of L-bracket)
-    // to the final and third-place match centers
-    final offsetToFinal = heightToFinal - lBracketHeight / 2;
-    final offsetToThird = heightToThird - lBracketHeight / 2;
-
-    // Total height needed for the output Stack
-    final totalHeight = offsetToThird + lBracketHeight / 2;
-
+    // Use the full third-place height for both sides so they align properly
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Left side: Standard L-bracket merging both semifinals
+        // Left side: L-bracket with borders only spanning the semifinals
         Expanded(
-          child: Container(
-            height: lBracketHeight,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.horizontal(
-                right: Radius.circular(lineBorderRadius),
-              ),
-              border: Border(
-                top: BorderSide(
-                  color: lineColor,
-                  width: lineThickness,
-                  strokeAlign: BorderSide.strokeAlignCenter,
+          child: SizedBox(
+            height: heightToThird,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // L-bracket borders (centered, spanning only semifinals)
+                Container(
+                  height: cardHeight + itemsMarginVertical,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.horizontal(
+                      right: Radius.circular(lineBorderRadius),
+                    ),
+                    border: Border(
+                      top: BorderSide(
+                        color: lineColor,
+                        width: lineThickness,
+                        strokeAlign: BorderSide.strokeAlignCenter,
+                      ),
+                      right: BorderSide(
+                        color: lineColor,
+                        width: lineThickness,
+                        strokeAlign: BorderSide.strokeAlignCenter,
+                      ),
+                      bottom: BorderSide(
+                        color: lineColor,
+                        width: lineThickness,
+                        strokeAlign: BorderSide.strokeAlignCenter,
+                      ),
+                    ),
+                  ),
                 ),
-                right: BorderSide(
-                  color: lineColor,
-                  width: lineThickness,
-                  strokeAlign: BorderSide.strokeAlignCenter,
-                ),
-                bottom: BorderSide(
-                  color: lineColor,
-                  width: lineThickness,
-                  strokeAlign: BorderSide.strokeAlignCenter,
-                ),
-              ),
+              ],
             ),
           ),
         ),
         // Right side: Two horizontal lines to different destinations
         Expanded(
           child: SizedBox(
-            height: totalHeight,
+            height: heightToThird,
             child: Stack(
+              alignment: Alignment.center,
               children: [
-                // Line to final (positioned at final match center)
+                // Line to final (offset from center)
                 Positioned(
-                  top: offsetToFinal,
+                  top: (heightToThird - heightToFinal) / 2,
                   left: 0,
                   right: 0,
                   child: Divider(
@@ -401,9 +401,9 @@ class TournamentBracket extends StatelessWidget {
                     color: finalColor,
                   ),
                 ),
-                // Line to third-place (positioned at third match center)
+                // Line to third-place (at center)
                 Positioned(
-                  top: offsetToThird,
+                  top: heightToThird / 2,
                   left: 0,
                   right: 0,
                   child: Divider(
