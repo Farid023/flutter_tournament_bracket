@@ -336,16 +336,16 @@ class TournamentBracket extends StatelessWidget {
     final double pivot = mergeHeight / 2;
     final double finalY = pivot + offsetToFinal;
     final double thirdY = pivot + offsetToThird;
-    final double branchInset = (lineWidth / 2)
-        .clamp(lineThickness, lineWidth - lineThickness)
-        .toDouble();
-    final double cornerRadius = math.min(lineBorderRadius, branchInset);
+    final double halfWidth = lineWidth / 2;
+    final double maxCornerRadius = math.max(0, halfWidth - lineThickness);
+    final double cornerRadius = math.min(lineBorderRadius, maxCornerRadius);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // Left: Standard L-bracket merging semifinals
-        Expanded(
+        SizedBox(
+          width: halfWidth,
           child: Container(
             height: mergeHeight,
             decoration: BoxDecoration(
@@ -373,7 +373,8 @@ class TournamentBracket extends StatelessWidget {
           ),
         ),
         // Right: Custom painter that branches to final and third place
-        Expanded(
+        SizedBox(
+          width: halfWidth,
           child: SizedBox(
             height: mergeHeight,
             child: CustomPaint(
@@ -385,7 +386,6 @@ class TournamentBracket extends StatelessWidget {
                 baseColor: baseColor,
                 finalColor: finalColor,
                 thirdColor: thirdColor,
-                branchInset: branchInset,
                 cornerRadius: cornerRadius,
               ),
             ),
@@ -403,57 +403,28 @@ class TournamentBracket extends StatelessWidget {
   }) {
     final matches = extractThirdPlaceMatches(finalRound);
     final double matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
-    final Color thirdColor = thirdPlaceLineColor ?? lineColor;
 
     return SizedBox(
       width: cardWidth,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _buildFinalColumnMatch(
-            match: matches.finalMatch,
-            connectorColor: lineColor,
+          SizedBox(
+            height: cardHeight,
+            child: card != null
+                ? card!(matches.finalMatch)
+                : BracketMatchCard(item: matches.finalMatch),
           ),
 
           // Spacing between matches
           SizedBox(height: matchSpacing),
 
-          _buildFinalColumnMatch(
-            match: matches.thirdPlaceMatch,
-            connectorColor: thirdColor,
+          SizedBox(
+            height: cardHeight,
+            child: card != null
+                ? card!(matches.thirdPlaceMatch)
+                : BracketMatchCard(item: matches.thirdPlaceMatch),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFinalColumnMatch({
-    required TournamentMatch match,
-    required Color connectorColor,
-  }) {
-    final Widget matchCard = SizedBox(
-      height: cardHeight,
-      child: card != null ? card!(match) : BracketMatchCard(item: match),
-    );
-
-    return SizedBox(
-      height: cardHeight,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.only(
-              topRight: Radius.circular(lineBorderRadius),
-              bottomRight: Radius.circular(lineBorderRadius),
-            ),
-            child: Container(
-              width: lineThickness,
-              height: cardHeight,
-              color: connectorColor,
-            ),
-          ),
-          SizedBox(width: lineThickness),
-          Expanded(child: matchCard),
         ],
       ),
     );
@@ -545,7 +516,6 @@ class _SplitConnectorPainter extends CustomPainter {
     required this.baseColor,
     required this.finalColor,
     required this.thirdColor,
-    required this.branchInset,
     required this.cornerRadius,
   });
 
@@ -556,7 +526,6 @@ class _SplitConnectorPainter extends CustomPainter {
   final Color baseColor;
   final Color finalColor;
   final Color thirdColor;
-  final double branchInset;
   final double cornerRadius;
 
   @override
@@ -564,7 +533,10 @@ class _SplitConnectorPainter extends CustomPainter {
     final double clampedPivot = pivotY.clamp(0.0, size.height);
     final double clampedFinal = finalY.clamp(0.0, size.height);
     final double clampedThird = thirdY.clamp(0.0, size.height);
-    final double branchX = branchInset.clamp(strokeWidth, size.width);
+    final double maxCorner = math.min(cornerRadius, size.width);
+    final double branchX = (size.width - maxCorner)
+        .clamp(strokeWidth / 2, size.width - strokeWidth / 2);
+    final double effectiveCorner = math.min(maxCorner, size.width - branchX);
 
     final Paint basePaint = Paint()
       ..color = baseColor
@@ -574,28 +546,32 @@ class _SplitConnectorPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     // Shared horizontal stub from the merge point to the branch inset.
+    final double branchAnchor = branchX;
+
     canvas.drawLine(
       Offset(0, clampedPivot),
-      Offset(branchX, clampedPivot),
+      Offset(branchAnchor, clampedPivot),
       basePaint,
     );
 
     _drawBranch(
       canvas: canvas,
-      size: size,
-      branchX: branchX,
+      stubEndX: size.width,
+      branchX: branchAnchor,
       pivotY: clampedPivot,
       targetY: clampedFinal,
       color: finalColor,
+      maxCornerRadius: effectiveCorner,
     );
 
     _drawBranch(
       canvas: canvas,
-      size: size,
-      branchX: branchX,
+      stubEndX: size.width,
+      branchX: branchAnchor,
       pivotY: clampedPivot,
       targetY: clampedThird,
       color: thirdColor,
+      maxCornerRadius: effectiveCorner,
     );
   }
 
@@ -608,19 +584,19 @@ class _SplitConnectorPainter extends CustomPainter {
         baseColor != oldDelegate.baseColor ||
         finalColor != oldDelegate.finalColor ||
         thirdColor != oldDelegate.thirdColor ||
-        branchInset != oldDelegate.branchInset ||
         cornerRadius != oldDelegate.cornerRadius;
   }
 
   void _drawBranch({
     required Canvas canvas,
-    required Size size,
+    required double stubEndX,
     required double branchX,
     required double pivotY,
     required double targetY,
     required Color color,
+    required double maxCornerRadius,
   }) {
-    final double clampedTarget = targetY.clamp(0.0, size.height);
+    final double clampedTarget = targetY;
     final double verticalDistance = (clampedTarget - pivotY).abs();
 
     final Paint paint = Paint()
@@ -630,18 +606,17 @@ class _SplitConnectorPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    if (verticalDistance < 0.5) {
+    if (verticalDistance < 0.5 || maxCornerRadius <= strokeWidth / 2) {
       // Targets aligned with pivot; draw straight horizontal segment.
       canvas.drawLine(
         Offset(branchX, pivotY),
-        Offset(size.width, pivotY),
+        Offset(stubEndX, pivotY),
         paint,
       );
       return;
     }
 
-    double radius = math.min(cornerRadius, verticalDistance);
-    radius = math.min(radius, size.width - branchX);
+    double radius = math.min(maxCornerRadius, verticalDistance);
     radius = math.max(radius, strokeWidth / 2);
 
     final double direction = clampedTarget >= pivotY ? 1.0 : -1.0;
@@ -654,7 +629,7 @@ class _SplitConnectorPainter extends CustomPainter {
         branchX + radius,
         clampedTarget,
       )
-      ..lineTo(size.width, clampedTarget);
+      ..lineTo(stubEndX, clampedTarget);
 
     canvas.drawPath(path, paint);
   }
