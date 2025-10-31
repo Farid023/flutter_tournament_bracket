@@ -403,28 +403,57 @@ class TournamentBracket extends StatelessWidget {
   }) {
     final matches = extractThirdPlaceMatches(finalRound);
     final double matchSpacing = cardHeight * 0.8 + itemsMarginVertical;
+    final Color thirdColor = thirdPlaceLineColor ?? lineColor;
 
     return SizedBox(
       width: cardWidth,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SizedBox(
-            height: cardHeight,
-            child: card != null
-                ? card!(matches.finalMatch)
-                : BracketMatchCard(item: matches.finalMatch),
+          _buildFinalColumnMatch(
+            match: matches.finalMatch,
+            connectorColor: lineColor,
           ),
 
           // Spacing between matches
           SizedBox(height: matchSpacing),
 
-          SizedBox(
-            height: cardHeight,
-            child: card != null
-                ? card!(matches.thirdPlaceMatch)
-                : BracketMatchCard(item: matches.thirdPlaceMatch),
+          _buildFinalColumnMatch(
+            match: matches.thirdPlaceMatch,
+            connectorColor: thirdColor,
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFinalColumnMatch({
+    required TournamentMatch match,
+    required Color connectorColor,
+  }) {
+    final Widget matchCard = SizedBox(
+      height: cardHeight,
+      child: card != null ? card!(match) : BracketMatchCard(item: match),
+    );
+
+    return SizedBox(
+      height: cardHeight,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.only(
+              topRight: Radius.circular(lineBorderRadius),
+              bottomRight: Radius.circular(lineBorderRadius),
+            ),
+            child: Container(
+              width: lineThickness,
+              height: cardHeight,
+              color: connectorColor,
+            ),
+          ),
+          SizedBox(width: lineThickness),
+          Expanded(child: matchCard),
         ],
       ),
     );
