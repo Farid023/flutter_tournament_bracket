@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_match.dart';
 import 'package:flutter_tournament_bracket/src/model/tournament_model.dart';
